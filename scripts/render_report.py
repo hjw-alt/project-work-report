@@ -102,17 +102,23 @@ def paragraph(value, style, field, emphasis=False, bullet=None):
     return Paragraph(markup, style, bulletText=bullet)
 
 
+def paint_title_rule(_table, canvas, x, y, _width, _height):
+    canvas.setFillColor(ACCENT)
+    canvas.rect(x, y, 36, 2.4, fill=1, stroke=0)
+
+
 def title_block(title, period):
     return Table(
-        [[paragraph(title, TITLE, 'title'), paragraph(period, PERIOD, 'period')]],
-        colWidths=(WIDTH - 171, 171),
+        [['', ''], [paragraph(title, TITLE, 'title'), paragraph(period, PERIOD, 'period')]],
+        colWidths=(WIDTH - 171, 171), rowHeights=[8, None],
         style=TableStyle([
+            ('BACKGROUND', (0, 0), (0, 0), paint_title_rule),
             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
             ('LEFTPADDING', (0, 0), (-1, -1), 0),
             ('RIGHTPADDING', (0, 0), (-1, -1), 0),
-            ('RIGHTPADDING', (0, 0), (0, 0), 14),
-            ('TOPPADDING', (0, 0), (0, 0), 0),
-            ('TOPPADDING', (1, 0), (1, 0), 13.85),
+            ('RIGHTPADDING', (0, 1), (0, 1), 14),
+            ('TOPPADDING', (0, 0), (-1, -1), 0),
+            ('TOPPADDING', (1, 1), (1, 1), 13.85),
             ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
         ]),
     )
@@ -214,10 +220,7 @@ def notes_block(notes):
     )
 
 
-def page_decoration(canvas, doc):
-    if doc.page == 1:
-        canvas.setFillColor(ACCENT)
-        canvas.rect(MARGIN, PAGE_H - TOP, 36, 2.4, fill=1, stroke=0)
+def page_decoration(canvas, _doc):
     canvas.setStrokeColor(RULE)
     canvas.setLineWidth(0.55)
     canvas.line(MARGIN, 35, PAGE_W - MARGIN, 35)
@@ -246,9 +249,16 @@ class NumberedCanvas(Canvas):
 def render(report, output):
     require(report, dict, 'report')
     title = require(report.get('title'), str, 'title')
-    story = [Spacer(1, 8), title_block(title, report.get('period'))]
+    period = report.get('period')
+    story = []
     for index, section in enumerate(require(report.get('sections'), list, 'sections')):
-        story.extend((Spacer(1, 8 if index == 0 else 14), report_table(section)))
+        table = report_table(section)
+        if index:
+            story.append(PageBreak())
+        story.extend((title_block(section.get('title', title), section.get('period', period)),
+                      Spacer(1, 8), table))
+        if section.get('notes'):
+            story.extend((Spacer(1, 6.5), notes_block(section['notes'])))
     if report.get('notes'):
         story.extend((Spacer(1, 6.5), notes_block(report['notes'])))
 
